@@ -10,19 +10,20 @@ In this blog I'll write about stuff I like: security, operating systems, the int
 
 En este blog iré metiendo entradas sobre las cosas que me interesan, como la seguridad, sistemas operativos, internet, criptografía, etc. Algunas cosas estarán en castellano y otras en inglés, según me dé  :)
 
-## [Termopilas: A PoC password keylogger based on eBPF](vlc.html)
+## [Termopilas: A PoC password keylogger based on eBPF](termopilas.html)
 _Wed Jun 24 05:17:00 PM CEST 2026_
 
-Recently, a student told me that it wasn’t possible to run VLC as root… it seemed strange to me, so I tried it...  [(continue)](vlc.html)
+I've long wanted to experiment with Go and eBPF, so I decided to develop
+a proof of concept keylogger designed to capture passwords within
+Linux terminals...  [(continue)](termopilas.html)
 
 ---
 
 ## [Running VLC as root and the magic sed](vlc.html)
 _Wed Jun 24 05:17:00 PM CEST 2026_
 
-I've long wanted to experiment with Go and eBPF, so I decided to develop
-a proof of concept keylogger designed to capture passwords within
-Linux terminals...  [(continue)](termopilas.html)
+Recently, a student told me that it was not possible to run VLC as root… it seemed strange to me, so I tried it...  [(continue)](vlc.html)
+
 
 ---
 
