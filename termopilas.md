@@ -34,7 +34,7 @@ Any user familiar with a Linux shell is aware that, typically, programs
 that read passwords from the keyboard prevent the keystrokes entered by
 the user from being displayed on the screen.
 This is achieved by disabling the terminal's echo. For further
-info on terminals, I previously authored a blog post on the subject
+info on terminals, I previously wrote a blog post on the subject
 (in Spanish):
 [https://sysfatal.github.io/tty.html](https://sysfatal.github.io/tty.html).
 
@@ -44,17 +44,18 @@ Termopilas (Θερμοπύλες, Thermopylae).
 
 Termopilas is formed by two programs:
 
-* A Go userspace program that receives and filters events with the
-data extracted from the kernel (i.e. the keystrokes).
+* A Go userspace program that receives and filters events that
+include the
+passwords (extracted from the kernel).
 
 * The eBPF code (written in C) to capture the keystrokes within the
 kernel.
 
 Those programs intercommunicate through a map and a ring buffer. The
 first one is used to pass the arguments to the eBPF program  
-(an optional target PID, if we only want to spy one process, and the PID
+(an optional target PID, if we want to spy a single process, and the PID
 of the userspace program, to avoid creating IO loops). The ring buffer
-is used to transfer the captured data from kernel space to userland.
+is used to send the events from kernel space to userland.
 
 You can read the source code here: [https://gitlab.eif.urjc.es/publications/termopilas](https://gitlab.eif.urjc.es/publications/termopilas)
 
@@ -77,24 +78,26 @@ entry point, if we want to get the bytes read from the terminal device
 (that are stored in the buffer passed to the `read` syscall).
 
 First, the eBPF program checks if the file referenced by the file
-descriptor is a terminal. It uses the device's minor and major numbers to
-detect pseudoterminals, virtual terminals and real terminals.
+descriptor is a terminal (a pseudoterminal, virtual terminal,
+or real terminal). To do that, it checks the device's
+minor and major numbers (the ids for devices drivers and instances).
 
-Then, it checks if the echo of the terminal is 0.
-In this case, it captures the data from the buffer passed to `read`
-and transfers the event to the Go userspace program through
-the ring buffer. The event also includes
-some metadata: the minor and major numbers of the device, the PID of
-the process that is reading from the terminal, the program that it is
-executing, and the terminal info (the echo and icanon bit, that tells
-us if the terminal is in canonical mode). This information is stored
-in termios field CFLAG (`termios.c_lflag` in the eBPF code),
-in the following bits:
+Then, it checks the terminal `termios`
+info stored in the following bits of the CFLAG field
+(`termios.c_lflag` in the eBPF code):
 
 ```
 #define ECHOFLAG	0000010
 #define ICANONFLAG	0000002
 ```
+
+If the file is a terminal and the echo is off,
+it captures the data from the buffer passed to `read`
+and transfers the event to the Go userspace program through
+the ring buffer. The event also includes
+some metadata: the minor and major numbers of the device, the PID of
+the process that is reading from the terminal, the terminal name,
+the program that it is executing, and the canonical mode status.
 
 An interesting detail is that standard shells turn off the
 terminal's echo while they are waiting in the prompt
