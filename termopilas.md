@@ -42,7 +42,7 @@ The idea is to develop a program that exclusively captures passwords
 entered when the terminal is operating in that specific mode:
 Termopilas (Θερμοπύλες, Thermopylae).
 
-Termopilas is formed by two programs:
+Termopilas consists of two programs:
 
 * A Go userspace program that receives and filters events that
 include the
@@ -51,9 +51,9 @@ passwords (extracted from the kernel).
 * The eBPF code (written in C) to capture the keystrokes within the
 kernel.
 
-Those programs intercommunicate through a map and a ring buffer. The
+Those programs communicate with each other through a map and a ring buffer. The
 first one is used to pass the arguments to the eBPF program  
-(an optional target PID, if we want to spy a single process, and the PID
+(an optional target PID, if we want to spy on a single process, and the PID
 of the userspace program, to avoid creating IO loops). The ring buffer
 is used to send the events from kernel space to userland.
 
@@ -65,22 +65,22 @@ The idea is simple: We will intercept read operations for the terminal
 and check if the terminal's echo is off.
 To do so, we will hook the exit of the VFS (Virtual Filesystem
 Switch) `read` operation.
-Note that it is not the `read` of the corresponding device driver,
-it is the higher level, common, `read` entry point (i.e. the VFS
+Note that it is not the `read` of the corresponding device driver;
+it is the higher-level, common, `read` entry point (i.e. the VFS
 wrapper). This is done with this eBPF hooking point:
 
 ```
 SEC("fexit/vfs_read")
 ```
 
-It is important to intercept the system call in the exit point, not in the
+It is important to intercept the system call at the exit point, not at the
 entry point, if we want to get the bytes read from the terminal device
 (that are stored in the buffer passed to the `read` syscall).
 
 First, the eBPF program checks if the file referenced by the file
 descriptor is a terminal (a pseudoterminal, virtual terminal,
 or real terminal). To do that, it checks the device's
-minor and major numbers (the ids for devices drivers and instances).
+minor and major numbers (the ids for device drivers and instances).
 
 Then, it checks the terminal `termios`
 info stored in the following bits of the CFLAG field
@@ -97,7 +97,7 @@ and transfers the event to the Go userspace program through
 the ring buffer. The event also includes
 some metadata, like the minor and major numbers of the device, the PID of
 the process that is reading from the terminal, the terminal name,
-the program that it is executing, and the canonical mode status.
+the program it is running, and the canonical mode status.
 
 An interesting detail is that standard shells turn off the
 terminal's echo while they are waiting in the prompt
@@ -106,7 +106,7 @@ terminal's echo while they are waiting in the prompt
 # Userspace Go program
 
 The Go program uses Cilium, a library that provides the
-mechanisms to build and load eBFP  programs, see
+mechanisms to build and load eBPF programs, see
 [https://github.com/cilium/ebpf](https://github.com/cilium/ebpf).
 
 The main program file must include a directive like:
@@ -126,7 +126,7 @@ in the Go source code. Those commands
 create or update Go source files. In this case, the `bpf2go` tool
 creates the Go code needed to interoperate with the eBPF program.
 
-Our Go program spawns a separated goroutine to decouple the code receiving
+Our Go program spawns a separate goroutine to decouple the code receiving
 the eBPF events (Cilium provides a Go Reader to read the events)
 and the code that processes and prints the data.
 A buffered channel is used for connecting those two parts.
@@ -135,17 +135,17 @@ There are some interesting cases that have to be filtered by the userspace
 program:
 
 * For pseudoterminals, we are not interested in reads performed by the
-master (`ptm`), we are only interested in the slaves.
+master (`ptm`); we are only interested in the slaves.
 
-* Some commands read the passwords with the terminal set to non canonical
-mode (e.g. `systemd-ask-password`).
+* Some commands read the passwords with the terminal set to non-canonical
+mode (e.g. `systemd-ask-passwd`).
 
 * If the program reading from the terminal is a shell,
 we need to check if it is a shell running a script (which is trying to
 read the password, for example with the builtin command `read -s`) or not
 (i.e. an interactive shell).
 
-The Go program just prints the events to stderr following a log format.
+The Go program just prints the events to stderr in a log-like format.
 A real keylogger/stealer should encrypt, hide, and send the data to
 the C&C.
 
