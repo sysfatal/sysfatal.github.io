@@ -95,7 +95,7 @@ If the file is a terminal and the echo is off,
 it captures the data from the buffer passed to `read`
 and transfers the event to the Go userspace program through
 the ring buffer. The event also includes
-some metadata: the minor and major numbers of the device, the PID of
+some metadata, like the minor and major numbers of the device, the PID of
 the process that is reading from the terminal, the terminal name,
 the program that it is executing, and the canonical mode status.
 
@@ -109,41 +109,54 @@ The Go program uses Cilium, a library that provides the
 mechanisms to build and load eBFP  programs, see
 [https://github.com/cilium/ebpf](https://github.com/cilium/ebpf).
 
-The main program file must include an annotation like:
+The main program file must include a directive like:
 
 ```
 //go:generate go run github.com/cilium/ebpf/cmd/bpf2go -target amd64 -type event vfshook bpf/vfshandlers.c -- -I./bpf
 ```
 
-This generates the Go code and the object code needed to load the eBPF
-code from the Go program.
+Before building our Go program, we need to run:
 
-The program spawns a separated goroutine to decouple the code receiving
-the eBPF events (Cilium provides a Go Reader) and the code that processes
-and print the data. A buffered channel is used for connecting those parts.
+```
+go generate ./...
+```
 
-There are some interesting cases that have to be filtered in the userspace
-program. For pseudoterminals, we are not interested in reads performed by the
-pseudoterminal master (`ptm`), we are only interested in the slaves.
-Some commands read the passwords with the terminal set to non canonical
+Go generate runs the commands defined by the directives included
+in the Go source code. Those commands
+create or update Go source files. In this case, the `bpf2go` tool
+creates the Go code needed to interoperate with the eBPF program.
+
+Our Go program spawns a separated goroutine to decouple the code receiving
+the eBPF events (Cilium provides a Go Reader to read the events)
+and the code that processes and prints the data.
+A buffered channel is used for connecting those two parts.
+
+There are some interesting cases that have to be filtered by the userspace
+program:
+
+* For pseudoterminals, we are not interested in reads performed by the
+master (`ptm`), we are only interested in the slaves.
+
+* Some commands read the passwords with the terminal set to non canonical
 mode (e.g. `systemd-ask-password`).
 
-In addition, if the program reading from the terminal is a shell,
+* If the program reading from the terminal is a shell,
 we need to check if it is a shell running a script (which is trying to
 read the password, for example with the builtin command `read -s`) or not
 (i.e. an interactive shell).
 
-The Go program just prints the events to stderr in a log format. A real
-keylogger/stealer should encrypt, hide, and send the data to a C&C.
+The Go program just prints the events to stderr following a log format.
+A real keylogger/stealer should encrypt, hide, and send the data to
+the C&C.
 
 # Pinentry
 
-Some commands like `gpg`, when executed in a desktop environment,
-use `pinentry` to ask for the password in the GUI. In this case,  
-`pinentry`  reads the password from a graphical application and
-sends it to `gpg`  through a pipe.
+Some commands like `gpg`, when executed on a desktop environment,
+use `pinentry` to get the password from a graphical application.
+In this case,  `pinentry`  reads the password from the
+application and sends it to `gpg`  through a pipe.
 
-In order to capture those passwords, the eBPF program also hooks the
+To capture those passwords, the eBPF program also hooks the
 exit of the VFS `write` operation:
 
 ```
@@ -151,8 +164,8 @@ SEC("fexit/vfs_write")
 ```
 
 In this case, when the file is a pipe and the process  
-is executing `pinentry`, the hook captures the buffer and sends it to the
-userspace program.
+is executing `pinentry`, this hook captures the buffer and sends an event
+to the userspace program.
 
 # Tests
 
