@@ -1,5 +1,5 @@
 ---
-title:      Termopilas: A PoC password keylogger based on eBPF
+title:      Termopilas, a PoC password keylogger based on eBPF
 summary:    termopilas
 categories: blog
 date:       Mon Nov 30 05:55:07 PM CET 2026
