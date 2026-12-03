@@ -11,7 +11,7 @@ In this blog I'll write about stuff I like: security, operating systems, the int
 En este blog iré metiendo entradas sobre las cosas que me interesan, como la seguridad, sistemas operativos, internet, criptografía, etc. Algunas cosas estarán en castellano y otras en inglés, según me dé  :)
 
 ## [Termopilas: A PoC password keylogger based on eBPF](termopilas.html)
-_Wed Jun 24 05:17:00 PM CEST 2026_
+_Mon Nov 30 05:55:07 PM CET 2026_
 
 I've long wanted to experiment with Go and eBPF, so I decided to develop
 a proof of concept keylogger designed to capture passwords within
